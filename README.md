@@ -30,3 +30,15 @@ The loader reads the original `metadata_splits.csv` and uses its time-aware
 `split_closed` partitions: 4,679 train, 1,418 validation, and 2,632 test images.
 All evaluation identities occur in training. Identity labels are consistent
 across splits. Pass a `transform` callable to preprocess images.
+
+## Project notebooks
+
+- `data_quality_review.ipynb`: original data, head crops, clarity, and sharpness exploration.
+- `baseline_channel_attention.ipynb`: model inputs and baseline/channel-attention work.
+- [Data quality notes](data_quality_notes.md): decisions, subset counts, and limitations.
+
+For the shared experiment subset, use `SeaTurtleDataset(split="train", quality_filter=True)`
+(and the same flag for `valid` and `test`). This keeps clarity 1–3 images with head
+boxes, ensures evaluation identities occur in filtered training, and returns head
+crops. Labels are consistent across filtered splits. With the flag omitted, the
+loader keeps its original full-image behavior. Run both notebooks from the repo root.
