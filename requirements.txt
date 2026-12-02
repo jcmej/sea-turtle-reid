@@ -36,6 +36,7 @@ pure_eval==0.2.4
 Pygments==2.21.0
 pyparsing==3.3.3
 python-dateutil==4.0.0
+pytorch-metric-learning==3.0.4
 pyzmq==27.3.0
 setuptools==84.2.1
 stack-data==0.6.3
