@@ -38,6 +38,7 @@ across splits. Pass a `transform` callable to preprocess images.
 - `models.py` and `evaluate.py`: model definitions and the shared checkpoint evaluation.
 - `visualize_attention.py`: spatial attention figures for the spatial-only and CBAM models.
 - `plot_training_curves.py`: per-epoch validation rank-1 and training loss for all four runs.
+- `plot_dataset_examples.py`: example head crops across years for the report.
 - [Data quality notes](data_quality_notes.md): decisions, subset counts, and limitations.
 
 ## Evaluate checkpoints
@@ -45,7 +46,8 @@ across splits. Pass a `transform` callable to preprocess images.
 Training in the notebook writes `runs/<variant>/<timestamp>/best_model.pt` for
 `baseline`, `channel_attention`, `spatial_attention`, and `cbam`. `evaluate.py`
 rebuilds each model from `models.py`, embeds the filtered training split as the
-gallery, and reports rank-1, rank-5, mAP, parameter counts, and inference time:
+gallery, and reports rank-1, rank-5, mAP, rank-1 by clarity and by training
+images per turtle, parameter counts, and inference time:
 
 ```sh
 python evaluate.py --split valid               # rank-1 should match the notebook
@@ -73,6 +75,16 @@ python visualize_attention.py
 ```
 
 The channel attention block has no spatial map, so it is not shown.
+
+## Plot dataset examples
+
+`plot_dataset_examples.py` writes `figures/dataset_examples.png`: head crops of
+the four turtles whose training photographs span the most years, three from
+training and one from validation each, labelled with year and clarity.
+
+```sh
+python plot_dataset_examples.py
+```
 
 ## Plot training curves
 

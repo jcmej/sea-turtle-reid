@@ -96,7 +96,9 @@ def main():
         raise SystemExit("No metrics.csv files found")
     args.output_dir.mkdir(parents=True, exist_ok=True)
 
-    figure, (score_axis, loss_axis) = plt.subplots(1, 2, figsize=(10, 3.8))
+    # sized for one column of a two-column paper (about 3.3 in wide), so text prints at ~7 pt
+    plt.rcParams.update({"font.size": 7})
+    figure, (score_axis, loss_axis) = plt.subplots(2, 1, figsize=(3.4, 4.4), sharex=True)
     summary_rows = []
 
     for variant, path in paths.items():
@@ -106,7 +108,7 @@ def main():
 
         # validation rank-1 as a percentage, with the saved checkpoint circled
         line, = score_axis.plot(epochs, [100 * s for s in scores], marker=".", label=name)
-        score_axis.scatter([top_epoch], [100 * top_score], s=90, facecolors="none",
+        score_axis.scatter([top_epoch], [100 * top_score], s=45, facecolors="none",
                            edgecolors=line.get_color(), linewidths=1.5, zorder=3)
         loss_axis.plot(epochs, losses, marker=".", color=line.get_color(), label=name)
 
@@ -123,24 +125,23 @@ def main():
         print(f"{name:8} best {top_score:.2%} at epoch {top_epoch} | "
               f"final {scores[-1]:.2%} | final loss {losses[-1]:.3f}")
 
-    score_axis.set_xlabel("Epoch")
     score_axis.set_ylabel("Validation rank-1 (%)")
-    score_axis.set_title("Validation rank-1 (circle = saved checkpoint)", fontsize=10)
+    score_axis.set_title("Validation rank-1 (circle = saved checkpoint)", fontsize=7.5)
     score_axis.grid(alpha=0.3)
-    score_axis.legend(fontsize=9)
+    score_axis.legend(fontsize=6.5, ncol=2)
 
     # loss falls from about 40 to about 0.1, so a log scale keeps late epochs readable
     loss_axis.set_yscale("log")
     loss_axis.set_xlabel("Epoch")
-    loss_axis.set_ylabel("Average ArcFace loss (log scale)")
-    loss_axis.set_title("Training loss", fontsize=10)
+    loss_axis.set_ylabel("ArcFace loss (log scale)")
+    loss_axis.set_title("Average training loss", fontsize=7.5)
     loss_axis.grid(alpha=0.3, which="both")
 
     for axis in (score_axis, loss_axis):
         axis.set_xticks(range(1, max(row["epochs"] for row in summary_rows) + 1))
 
     figure.tight_layout()
-    figure.savefig(args.output_dir / "training_curves.png", dpi=150)
+    figure.savefig(args.output_dir / "training_curves.png", dpi=300)
     plt.close(figure)
 
     with (args.output_dir / "training_summary.csv").open("w", newline="") as file:

@@ -5,6 +5,8 @@ split as the gallery, embeds a query split, and reports:
   - rank-1 and rank-5 accuracy (CMC): the query identity appears among the
     k most cosine-similar gallery images
   - mAP: mean average precision of the gallery ranking per query
+  - rank-1 split by query clarity (1-3) and by whether the turtle has at
+    most five training images
   - total parameters and parameters added by attention
   - inference time per image at batch size 1 and 16 (optional)
 
@@ -150,6 +152,34 @@ def retrieval_metrics(query_embeddings, query_labels, gallery_embeddings, galler
     return {"rank_1": rank_1, "rank_5": rank_5, "mAP": average_precision.mean().item()}
 
 
+def rank_1_breakdown(query_embeddings, query_labels, gallery_embeddings, gallery_labels,
+                     query_rows, few_shot_limit=5):
+    """Split rank-1 accuracy by image clarity and by training images per identity.
+
+    Clarity is the expert rating of each query (1 best, 3 worst after filtering).
+    "Few-shot" queries belong to identities with at most few_shot_limit gallery
+    (training) images; the median identity has six. Returns fractions keyed by
+    group, plus the number of queries in each group.
+    """
+    similarities = query_embeddings @ gallery_embeddings.T
+    correct = gallery_labels[similarities.argmax(dim=1)] == query_labels
+
+    # training images available for each identity label
+    gallery_counts = torch.bincount(gallery_labels, minlength=int(query_labels.max()) + 1)
+    few_shot = gallery_counts[query_labels] <= few_shot_limit
+    clarity = torch.tensor([int(row["clarity"]) for row in query_rows])
+
+    groups = {f"clarity_{level}": clarity == level for level in (1, 2, 3)}
+    groups[f"le_{few_shot_limit}_train_images"] = few_shot
+    groups[f"gt_{few_shot_limit}_train_images"] = ~few_shot
+
+    breakdown = {}
+    for name, mask in groups.items():
+        breakdown[f"rank_1_{name}"] = correct[mask].float().mean().item()
+        breakdown[f"queries_{name}"] = int(mask.sum())
+    return breakdown
+
+
 def synchronize(device):
     """Wait for queued GPU work so timings measure completed computation."""
     if device.type == "cuda":
@@ -206,6 +236,9 @@ def main():
         query_embeddings, query_labels = collect_embeddings(model, query_loader, device)
         metrics = retrieval_metrics(query_embeddings, query_labels,
                                     gallery_embeddings, gallery_labels)
+        # where the errors are: by image clarity and by training images per turtle
+        breakdown = rank_1_breakdown(query_embeddings, query_labels, gallery_embeddings,
+                                     gallery_labels, query_data.rows)
 
         row = {
             "variant": variant,
@@ -216,6 +249,7 @@ def main():
             **metrics,
             "total_parameters": sum(p.numel() for p in model.parameters()),
             "attention_parameters": attention_parameter_count(model),
+            **breakdown,
         }
         if not args.skip_timing:
             row["ms_per_image_batch_1"] = time_inference(model, device, batch_size=1)
@@ -228,6 +262,10 @@ def main():
                       f" {row['ms_per_image_batch_16']:.2f} ms/img (b16)")
         print(f"{variant:18} rank-1 {metrics['rank_1']:.2%} | rank-5 {metrics['rank_5']:.2%} "
               f"| mAP {metrics['mAP']:.2%} | +{row['attention_parameters']:,} params{timing}")
+        print(" " * 19 + "rank-1 by clarity 1/2/3: "
+              + " / ".join(f"{breakdown[f'rank_1_clarity_{c}']:.2%}" for c in (1, 2, 3))
+              + f" | <=5 train imgs {breakdown['rank_1_le_5_train_images']:.2%}"
+              + f" | >5 {breakdown['rank_1_gt_5_train_images']:.2%}")
 
         # free GPU memory before loading the next model
         del model
