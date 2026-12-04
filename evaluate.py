@@ -10,10 +10,6 @@ split as the gallery, embeds a query split, and reports:
   - total parameters and parameters added by attention
   - inference time per image at batch size 1 and 16 (optional)
 
-Rank-1 on --split valid reproduces the notebook's validation score, which is a
-quick check that a checkpoint loaded correctly. Use --split test only for the
-final shared evaluation the team agreed on.
-
 Examples (run from the repo root):
   python evaluate.py --split valid
   python evaluate.py --split test --device mps
@@ -36,7 +32,7 @@ from models import VARIANTS, attention_parameter_count, build_encoder
 
 ROOT = Path(__file__).resolve().parent
 
-# same preprocessing as the notebook: square resize and ImageNet normalization
+# resize head crops and normalize with ImageNet statistics
 IMAGE_TRANSFORM = transforms.Compose([
     transforms.Resize((224, 224)),
     transforms.ToTensor(),
@@ -48,9 +44,9 @@ def parse_args():
     """Read command-line options."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--split", choices=("valid", "test"), default="valid",
-                        help="query split; the gallery is always the training split")
+                        help="query split. The gallery is always the training split")
     parser.add_argument("--checkpoint", action="append", default=[], metavar="VARIANT=PATH",
-                        help="checkpoint for one variant; repeatable. Without it the newest "
+                        help="checkpoint for one variant. Repeat as needed. Without it the newest "
                              "runs/<variant>/*/best_model.pt is used for every variant found")
     parser.add_argument("--device", default=None,
                         help="cuda, mps or cpu (default: best available)")
@@ -158,7 +154,7 @@ def rank_1_breakdown(query_embeddings, query_labels, gallery_embeddings, gallery
 
     Clarity is the expert rating of each query (1 best, 3 worst after filtering).
     "Few-shot" queries belong to identities with at most few_shot_limit gallery
-    (training) images; the median identity has six. Returns fractions keyed by
+    (training) images. Returns fractions keyed by
     group, plus the number of queries in each group.
     """
     similarities = query_embeddings @ gallery_embeddings.T
