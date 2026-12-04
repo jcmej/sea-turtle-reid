@@ -15,8 +15,8 @@ The channel attention block has no spatial map, so only the two models that
 contain SpatialAttention are shown. Only the validation split is used.
 
 Run from the repo root:
-  python visualize_attention.py
-  python visualize_attention.py --checkpoint cbam=runs/cbam/<run>/best_model.pt
+  python -m scripts.visualize_attention
+  python -m scripts.visualize_attention --checkpoint cbam=runs/cbam/<run>/best_model.pt
 """
 
 import argparse
@@ -37,7 +37,7 @@ from dataset import SeaTurtleDataset  # noqa: E402
 from evaluate import IMAGE_TRANSFORM, collect_embeddings, find_checkpoints, load_model, pick_device  # noqa: E402
 from models import SpatialAttention  # noqa: E402
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 SPATIAL_VARIANTS = ("spatial_attention", "cbam")
 DISPLAY_NAMES = {"spatial_attention": "Spatial only", "cbam": "CBAM"}
 

@@ -12,8 +12,8 @@ Variants without a metrics.csv are skipped, so this also works before all
 four runs are collected.
 
 Run from the repo root:
-  python plot_training_curves.py
-  python plot_training_curves.py --metrics baseline=path/to/metrics.csv
+  python -m scripts.plot_training_curves
+  python -m scripts.plot_training_curves --metrics baseline=path/to/metrics.csv
 """
 
 import argparse
@@ -25,7 +25,7 @@ import matplotlib
 matplotlib.use("Agg")  # write files without opening a window
 import matplotlib.pyplot as plt  # noqa: E402
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 VARIANTS = ("baseline", "channel_attention", "spatial_attention", "cbam")
 DISPLAY_NAMES = {
     "baseline": "Baseline",

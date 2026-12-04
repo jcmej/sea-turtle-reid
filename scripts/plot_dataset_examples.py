@@ -9,7 +9,7 @@ the same face pattern must be matched across years, lighting and viewpoint.
 Writes figures/dataset_examples.png. Uses no model and no test images.
 
 Run from the repo root:
-  python plot_dataset_examples.py
+  python -m scripts.plot_dataset_examples
 """
 
 import argparse
@@ -23,7 +23,7 @@ from torchvision import transforms  # noqa: E402
 
 from dataset import SeaTurtleDataset  # noqa: E402
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def parse_args():

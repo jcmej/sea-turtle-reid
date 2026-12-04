@@ -32,10 +32,10 @@ Keeping only clarity 1–2 would leave 2,066 training images and 311 identities.
 
 These are results on a quality-filtered subset of SeaTurtleID2022, not the complete official benchmark. Filtering changes difficulty and identity coverage; report the rule and counts with the ablation results. Head locations are supplied annotations, so this experiment evaluates identification from annotated crops rather than automatic head detection. The rule was chosen during training-image exploration; no test model results were used to tune it.
 
-## Files and next step
+## Related files
 
-- `data_quality_review.ipynb`: original-data exploration, sharpness diagnostics, missing-head metadata, and clarity examples. Its preserved outputs describe the original data.
-- `baseline_channel_attention.ipynb`: filtered split inspection and batch preparation, followed by the baseline/model work.
-- `dataset.py`: default loads original full images; `quality_filter=True` selects the shared subset and returns head crops. Original files remain untouched.
+- [data_quality_review.ipynb](../data_quality_review.ipynb): original-data exploration, sharpness diagnostics, missing-head metadata, and clarity examples. Its preserved outputs describe the original data.
+- [baseline_channel_attention.ipynb](../baseline_channel_attention.ipynb): filtered split inspection and batch preparation, followed by the baseline/model work.
+- [dataset.py](../dataset.py): default loads original full images; `quality_filter=True` selects the shared subset and returns head crops. Original files remain untouched.
 
-The current batch transform uses square resizing to 224 × 224 and ImageNet normalization. Square resizing can distort head proportions; aspect-preserving resize/padding is a possible next refinement before fixing the training configuration. Implement the baseline and ArcFace next, with the same final preprocessing and evaluation across the four models.
+All four runs resize crops to 224 × 224 and use ImageNet normalization. Square resizing can distort head proportions. See the [held-out results](../results/test_metrics.csv) for the final comparison.
