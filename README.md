@@ -36,6 +36,7 @@ across splits. Pass a `transform` callable to preprocess images.
 - `data_quality_review.ipynb`: original data, head crops, clarity, and sharpness exploration.
 - `baseline_channel_attention.ipynb`: model inputs and training for all four variants (baseline, channel attention, spatial attention, CBAM).
 - `models.py` and `evaluate.py`: model definitions and the shared checkpoint evaluation.
+- `visualize_attention.py`: spatial attention figures for the spatial-only and CBAM models.
 - [Data quality notes](data_quality_notes.md): decisions, subset counts, and limitations.
 
 ## Evaluate checkpoints
@@ -53,6 +54,24 @@ python evaluate.py --split test --device mps   # final shared evaluation
 It uses the newest run of each variant unless `--checkpoint VARIANT=PATH` is
 given, and writes a CSV under `runs/evaluation/`. Measure timing for all four
 models on one idle machine so the comparison is fair.
+
+## Visualize spatial attention
+
+`visualize_attention.py` records the 7 × 7 spatial attention map from the
+`spatial_attention` and `cbam` checkpoints for every validation query and
+writes to `figures/`:
+
+- `attention_examples.png`: head crops with each model's map overlaid, for
+  queries both models match and queries both miss at rank-1
+- `attention_mean.png`: each model's map averaged over the validation split
+- `attention_summary.csv`: how peaked the maps are for matched and missed
+  queries, and how similar the two models' maps are
+
+```sh
+python visualize_attention.py
+```
+
+The channel attention block has no spatial map, so it is not shown.
 
 For the shared experiment subset, use `SeaTurtleDataset(split="train", quality_filter=True)`
 (and the same flag for `valid` and `test`). This keeps clarity 1–3 images with head
