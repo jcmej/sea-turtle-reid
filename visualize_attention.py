@@ -117,7 +117,8 @@ def plot_examples(display_data, indices, groups, results, scales, path):
     """
     resize = transforms.Resize((224, 224))
     rows = 1 + len(results)
-    figure, axes = plt.subplots(rows, len(indices), figsize=(2.3 * len(indices), 2.4 * rows))
+    # sized for the full width of a two-column paper (about 7 in), so text prints at ~6-7 pt
+    figure, axes = plt.subplots(rows, len(indices), figsize=(0.95 * len(indices) + 0.6, 1.05 * rows + 0.2))
 
     for column, (index, group) in enumerate(zip(indices, groups)):
         image, label = display_data[index]
@@ -125,7 +126,7 @@ def plot_examples(display_data, indices, groups, results, scales, path):
         identity = display_data.rows[index]["identity"]
 
         axes[0, column].imshow(image)
-        axes[0, column].set_title(f"{identity}\n{group}", fontsize=9)
+        axes[0, column].set_title(f"{identity}\n{group}", fontsize=6.5, pad=2)
 
         for row, (variant, result) in enumerate(results.items(), start=1):
             low, high = scales[variant]
@@ -135,43 +136,52 @@ def plot_examples(display_data, indices, groups, results, scales, path):
             # report the raw 7 x 7 range so the colours are not over-read
             weights = result["maps"][index]
             axes[row, column].set_title(
-                f"{weights.min():.2f}-{weights.max():.2f}", fontsize=8)
+                f"{weights.min():.2f}-{weights.max():.2f}", fontsize=6, pad=2)
 
     for axis in axes.flat:
         axis.set_xticks([])
         axis.set_yticks([])
-    axes[0, 0].set_ylabel("Head crop", fontsize=10)
+    axes[0, 0].set_ylabel("Head crop", fontsize=7)
+    # reserve the same colour-bar space on the image row so all rows line up
+    spacer = figure.colorbar(matplotlib.cm.ScalarMappable(cmap="jet"),
+                             ax=axes[0, :].tolist(), shrink=0.9, pad=0.01)
+    spacer.ax.set_visible(False)
     for row, variant in enumerate(results, start=1):
-        axes[row, 0].set_ylabel(DISPLAY_NAMES[variant], fontsize=10)
+        axes[row, 0].set_ylabel(DISPLAY_NAMES[variant], fontsize=7)
         # each model has its own colour range, so each row gets its own colour bar
         low, high = scales[variant]
         colour_scale = matplotlib.cm.ScalarMappable(
             norm=matplotlib.colors.Normalize(vmin=low, vmax=high), cmap="jet")
-        figure.colorbar(colour_scale, ax=axes[row, :].tolist(), shrink=0.9, pad=0.01,
-                        label="attention weight")
+        bar = figure.colorbar(colour_scale, ax=axes[row, :].tolist(), shrink=0.9, pad=0.01)
+        bar.set_label("weight", fontsize=6)
+        bar.ax.tick_params(labelsize=5.5)
 
-    figure.suptitle("Spatial attention after layer4 (7 x 7, upsampled); "
-                    "titles give each map's min-max weight", fontsize=10)
-    figure.savefig(path, dpi=150, bbox_inches="tight")
+    # the paper caption explains the layout, so no figure title here
+    figure.savefig(path, dpi=300, bbox_inches="tight")
     plt.close(figure)
 
 
 def plot_mean_maps(results, path):
     """Draw each model's attention map averaged over all validation queries."""
-    figure, axes = plt.subplots(1, len(results), figsize=(3.4 * len(results), 3.2))
+    # sized for one column of a two-column paper (about 3.3 in wide)
+    figure, axes = plt.subplots(1, len(results), figsize=(1.75 * len(results), 1.75))
     for axis, (variant, result) in zip(axes, results.items()):
         mean_map = result["maps"].mean(dim=0)
         shown = axis.imshow(mean_map.numpy(), cmap="viridis")
+        low, high = mean_map.min().item(), mean_map.max().item()
         # write each cell's value so the small grid reads exactly
         for y in range(mean_map.size(0)):
             for x in range(mean_map.size(1)):
+                # dark text on the bright end of the colour map, white elsewhere
+                bright = (mean_map[y, x].item() - low) / max(high - low, 1e-6) > 0.6
                 axis.text(x, y, f"{mean_map[y, x]:.2f}", ha="center", va="center",
-                          fontsize=6, color="white")
-        axis.set_title(f"{DISPLAY_NAMES[variant]}: mean over {len(result['maps'])} queries", fontsize=9)
+                          fontsize=4, color="black" if bright else "white")
+        axis.set_title(DISPLAY_NAMES[variant], fontsize=7)
         axis.set_xticks([])
         axis.set_yticks([])
-        figure.colorbar(shown, ax=axis, shrink=0.8)
-    figure.savefig(path, dpi=150, bbox_inches="tight")
+        bar = figure.colorbar(shown, ax=axis, shrink=0.8, pad=0.03)
+        bar.ax.tick_params(labelsize=5)
+    figure.savefig(path, dpi=300, bbox_inches="tight")
     plt.close(figure)
 
 
