@@ -34,8 +34,25 @@ across splits. Pass a `transform` callable to preprocess images.
 ## Project notebooks
 
 - `data_quality_review.ipynb`: original data, head crops, clarity, and sharpness exploration.
-- `baseline_channel_attention.ipynb`: model inputs and baseline/channel-attention work.
+- `baseline_channel_attention.ipynb`: model inputs and training for all four variants (baseline, channel attention, spatial attention, CBAM).
+- `models.py` and `evaluate.py`: model definitions and the shared checkpoint evaluation.
 - [Data quality notes](data_quality_notes.md): decisions, subset counts, and limitations.
+
+## Evaluate checkpoints
+
+Training in the notebook writes `runs/<variant>/<timestamp>/best_model.pt` for
+`baseline`, `channel_attention`, `spatial_attention`, and `cbam`. `evaluate.py`
+rebuilds each model from `models.py`, embeds the filtered training split as the
+gallery, and reports rank-1, rank-5, mAP, parameter counts, and inference time:
+
+```sh
+python evaluate.py --split valid               # rank-1 should match the notebook
+python evaluate.py --split test --device mps   # final shared evaluation
+```
+
+It uses the newest run of each variant unless `--checkpoint VARIANT=PATH` is
+given, and writes a CSV under `runs/evaluation/`. Measure timing for all four
+models on one idle machine so the comparison is fair.
 
 For the shared experiment subset, use `SeaTurtleDataset(split="train", quality_filter=True)`
 (and the same flag for `valid` and `test`). This keeps clarity 1–3 images with head
