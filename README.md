@@ -37,6 +37,7 @@ across splits. Pass a `transform` callable to preprocess images.
 - `baseline_channel_attention.ipynb`: model inputs and training for all four variants (baseline, channel attention, spatial attention, CBAM).
 - `models.py` and `evaluate.py`: model definitions and the shared checkpoint evaluation.
 - `visualize_attention.py`: spatial attention figures for the spatial-only and CBAM models.
+- `plot_training_curves.py`: per-epoch validation rank-1 and training loss for all four runs.
 - [Data quality notes](data_quality_notes.md): decisions, subset counts, and limitations.
 
 ## Evaluate checkpoints
@@ -72,6 +73,17 @@ python visualize_attention.py
 ```
 
 The channel attention block has no spatial map, so it is not shown.
+
+## Plot training curves
+
+`plot_training_curves.py` reads the newest `runs/<variant>/*/metrics.csv` for
+each variant and writes `figures/training_curves.png` (validation rank-1 and
+training loss per epoch, saved checkpoint circled) and
+`figures/training_summary.csv` (best and final scores per variant):
+
+```sh
+python plot_training_curves.py
+```
 
 For the shared experiment subset, use `SeaTurtleDataset(split="train", quality_filter=True)`
 (and the same flag for `valid` and `test`). This keeps clarity 1–3 images with head
