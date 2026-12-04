@@ -13,6 +13,7 @@ URL = (
 
 
 def main():
+    """Download and unpack SeaTurtleID2022 if it is not already present."""
     data_dir = ROOT / "data/raw"
     data_dir.mkdir(parents=True, exist_ok=True)
     archive = data_dir / "SeaTurtleID2022.zip"

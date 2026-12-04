@@ -1,7 +1,6 @@
 """Model definitions shared by the evaluation script.
 
-These mirror the cells in baseline_channel_attention.ipynb so saved checkpoints
-can be rebuilt outside the notebook. The attention blocks follow CBAM
+These definitions match the checkpoint layouts used by train.py. The attention blocks follow CBAM
 (Woo et al., 2018, https://arxiv.org/abs/1807.06521, section 3.1). Each block
 is attached once, after ResNet-50 layer4 and before global average pooling,
 rather than inside every residual block as in the paper.
@@ -20,10 +19,11 @@ class ChannelAttention(nn.Module):
 
     Average- and max-pooled channel descriptors pass through a shared two-layer
     MLP (1x1 convolutions), are summed, and go through a sigmoid. The weight is
-    applied across that channel's whole grid. Same as the notebook cell.
+    applied across that channel's whole grid.
     """
 
     def __init__(self, channels, reduction=16):
+        """Build the shared two-layer MLP used for channel weights."""
         super().__init__()
         hidden_channels = channels // reduction
 
@@ -53,10 +53,11 @@ class SpatialAttention(nn.Module):
 
     Channel-wise average and max maps are stacked and passed through a 7x7
     convolution and a sigmoid. The weight is applied across every channel at
-    that location. Same as the notebook cell.
+    that location.
     """
 
     def __init__(self, kernel_size=7):
+        """Build the 7x7 convolution that turns pooled maps into weights."""
         super().__init__()
 
         # two input maps (channel average and channel max) become one weight map
@@ -84,12 +85,10 @@ class SpatialAttention(nn.Module):
 def build_encoder(variant):
     """Build an untrained ResNet-50 embedding network for one ablation variant.
 
-    The layout matches the notebook so a saved model_state_dict loads with
-    strict key checking: attention modules sit in nn.Sequential after layer4.
-    Pretrained weights are not downloaded because a checkpoint replaces them.
+    Attention modules sit after layer4. The saved checkpoint supplies the weights.
     """
     if variant not in VARIANTS:
-        raise ValueError(f"Unknown variant {variant!r}; choose from {VARIANTS}")
+        raise ValueError(f"Unknown variant {variant!r}. Choose from {VARIANTS}")
 
     model = resnet50(weights=None)
     channels = model.fc.in_features

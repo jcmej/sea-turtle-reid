@@ -20,6 +20,7 @@ class SeaTurtleDataset:
 
     def __init__(self, split=None, transform=None, data_dir=ROOT / "data",
                  quality_filter=False):
+        """Load split metadata and, if requested, apply the quality filter."""
         self.image_dir = Path(data_dir) / "raw/SeaTurtleID2022/turtles-data/data"
         self.transform = transform
         self.quality_filter = quality_filter
@@ -30,7 +31,7 @@ class SeaTurtleDataset:
 
         available = {row["split_closed"] for row in rows}
         if split is not None and split not in available:
-            raise ValueError(f"Unknown split {split!r}; choose from {sorted(available)}")
+            raise ValueError(f"Unknown split {split!r}. Choose from {sorted(available)}")
 
         if quality_filter:
             with (self.image_dir / "annotations.json").open() as file:
@@ -66,9 +67,11 @@ class SeaTurtleDataset:
         self.rows = [row for row in rows if split is None or row["split_closed"] == split]
 
     def __len__(self):
+        """Return the number of images in this split."""
         return len(self.rows)
 
     def __getitem__(self, index):
+        """Return the (head-cropped) RGB image and its identity label."""
         row = self.rows[index]
         with Image.open(self.image_dir / row["file_name"]) as source:
             image = source.convert("RGB")

@@ -50,6 +50,7 @@ def choose_identities(train_groups, train_data, valid_groups, count):
     Ties are broken by identity name so the choice is always the same.
     """
     def year_span(identity):
+        """Years between an identity's oldest and newest training photo."""
         years = [int(train_data.rows[i]["year"]) for i in train_groups[identity]]
         return max(years) - min(years)
 
@@ -73,7 +74,7 @@ def main():
 
     # same square resize the models use, so the figure shows the model input
     resize = transforms.Resize((224, 224))
-    # sized for one column of a two-column paper (about 3.3 in wide)
+    # size the figure for one report column
     figure, axes = plt.subplots(len(identities), 4, figsize=(3.4, 0.95 * len(identities) + 0.2))
 
     for row, identity in enumerate(identities):

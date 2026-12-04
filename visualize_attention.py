@@ -46,7 +46,7 @@ def parse_args():
     """Read command-line options."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--checkpoint", action="append", default=[], metavar="VARIANT=PATH",
-                        help="checkpoint for spatial_attention or cbam; default is the newest run")
+                        help="checkpoint for spatial_attention or cbam. Defaults to the newest run")
     parser.add_argument("--device", default=None, help="cuda, mps or cpu (default: best available)")
     parser.add_argument("--examples", type=int, default=4,
                         help="images per group (both correct, both wrong) in the example figure")
@@ -70,6 +70,7 @@ def collect_with_attention(model, loader, device):
     maps = []
 
     def save_map(module, inputs, output):
+        """Forward hook that stores the block's attention map."""
         # inputs[0] is the feature map the block reweights
         maps.append(module.attention_map(inputs[0]).squeeze(1).cpu())
 
@@ -111,13 +112,13 @@ def upsample(attention_map, size=224):
 def plot_examples(display_data, indices, groups, results, scales, path):
     """Draw one column per chosen image: the crop, then each model's overlay.
 
-    Each model's overlay uses one colour range for all its panels (the 1st to
+    Each model's overlay uses one color range for all its panels (the 1st to
     99th percentile of that model's weights over the validation split), so
     panels of the same model can be compared with each other.
     """
     resize = transforms.Resize((224, 224))
     rows = 1 + len(results)
-    # sized for the full width of a two-column paper (about 7 in), so text prints at ~6-7 pt
+    # size the figure for a full page width
     figure, axes = plt.subplots(rows, len(indices), figsize=(0.95 * len(indices) + 0.6, 1.05 * rows + 0.2))
 
     for column, (index, group) in enumerate(zip(indices, groups)):
@@ -133,7 +134,7 @@ def plot_examples(display_data, indices, groups, results, scales, path):
             overlay = upsample(result["maps"][index]).numpy()
             axes[row, column].imshow(image)
             axes[row, column].imshow(overlay, cmap="jet", alpha=0.45, vmin=low, vmax=high)
-            # report the raw 7 x 7 range so the colours are not over-read
+            # label each map with its original weight range
             weights = result["maps"][index]
             axes[row, column].set_title(
                 f"{weights.min():.2f}-{weights.max():.2f}", fontsize=6, pad=2)
@@ -142,37 +143,36 @@ def plot_examples(display_data, indices, groups, results, scales, path):
         axis.set_xticks([])
         axis.set_yticks([])
     axes[0, 0].set_ylabel("Head crop", fontsize=7)
-    # reserve the same colour-bar space on the image row so all rows line up
+    # reserve the same color-bar space on the image row so all rows line up
     spacer = figure.colorbar(matplotlib.cm.ScalarMappable(cmap="jet"),
                              ax=axes[0, :].tolist(), shrink=0.9, pad=0.01)
     spacer.ax.set_visible(False)
     for row, variant in enumerate(results, start=1):
         axes[row, 0].set_ylabel(DISPLAY_NAMES[variant], fontsize=7)
-        # each model has its own colour range, so each row gets its own colour bar
+        # each model has its own color range, so each row gets its own color bar
         low, high = scales[variant]
-        colour_scale = matplotlib.cm.ScalarMappable(
+        color_scale = matplotlib.cm.ScalarMappable(
             norm=matplotlib.colors.Normalize(vmin=low, vmax=high), cmap="jet")
-        bar = figure.colorbar(colour_scale, ax=axes[row, :].tolist(), shrink=0.9, pad=0.01)
+        bar = figure.colorbar(color_scale, ax=axes[row, :].tolist(), shrink=0.9, pad=0.01)
         bar.set_label("weight", fontsize=6)
         bar.ax.tick_params(labelsize=5.5)
 
-    # the paper caption explains the layout, so no figure title here
-    figure.savefig(path, dpi=300, bbox_inches="tight")
+        figure.savefig(path, dpi=300, bbox_inches="tight")
     plt.close(figure)
 
 
 def plot_mean_maps(results, path):
     """Draw each model's attention map averaged over all validation queries."""
-    # sized for one column of a two-column paper (about 3.3 in wide)
+    # size the figure for one report column
     figure, axes = plt.subplots(1, len(results), figsize=(1.75 * len(results), 1.75))
     for axis, (variant, result) in zip(axes, results.items()):
         mean_map = result["maps"].mean(dim=0)
         shown = axis.imshow(mean_map.numpy(), cmap="viridis")
         low, high = mean_map.min().item(), mean_map.max().item()
-        # write each cell's value so the small grid reads exactly
+        # label each cell with its mean weight
         for y in range(mean_map.size(0)):
             for x in range(mean_map.size(1)):
-                # dark text on the bright end of the colour map, white elsewhere
+                # dark text on the bright end of the color map, white elsewhere
                 bright = (mean_map[y, x].item() - low) / max(high - low, 1e-6) > 0.6
                 axis.text(x, y, f"{mean_map[y, x]:.2f}", ha="center", va="center",
                           fontsize=4, color="black" if bright else "white")
@@ -241,7 +241,7 @@ def main():
     for row in summary_rows:
         print({key: round(value, 4) if isinstance(value, float) else value for key, value in row.items()})
 
-    # pick example images: some every shown model gets right, some every model misses
+    # pick queries both models match or both miss
     all_correct = torch.stack([result["correct"] for result in results.values()]).all(dim=0)
     all_wrong = (~torch.stack([result["correct"] for result in results.values()])).all(dim=0)
     picker = random.Random(args.seed)
@@ -250,7 +250,7 @@ def main():
     indices = right_indices + wrong_indices
     groups = ["matched"] * len(right_indices) + ["missed"] * len(wrong_indices)
 
-    # one colour range per model, shared by all its panels
+    # one color range per model, shared by all its panels
     scales = {}
     for variant, result in results.items():
         weights = result["maps"].flatten()

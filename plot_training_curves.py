@@ -1,7 +1,7 @@
 """Plot per-epoch training loss and validation rank-1 for the ablation runs.
 
 Reads metrics.csv (epoch, training_loss, validation_rank_1) written by
-run_training in the notebook for each variant and writes:
+train.py for each variant and writes:
   - figures/training_curves.png: validation rank-1 (left) and average
     ArcFace training loss on a log scale (right), one line per variant, with
     each variant's checkpointed epoch marked
@@ -39,7 +39,7 @@ def parse_args():
     """Read command-line options."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--metrics", action="append", default=[], metavar="VARIANT=PATH",
-                        help="metrics.csv for one variant; repeatable. Without it the newest "
+                        help="metrics.csv for one variant. Repeat as needed. Without it the newest "
                              "runs/<variant>/*/metrics.csv is used for every variant found")
     parser.add_argument("--output-dir", type=Path, default=ROOT / "figures")
     return parser.parse_args()
@@ -75,7 +75,7 @@ def read_metrics(path):
             losses.append(float(row["training_loss"]))
             scores.append(float(row["validation_rank_1"]))
     if not epochs:
-        raise SystemExit(f"{path} has no epochs; was the run interrupted?")
+        raise SystemExit(f"{path} has no completed epochs")
     return epochs, losses, scores
 
 
@@ -96,7 +96,7 @@ def main():
         raise SystemExit("No metrics.csv files found")
     args.output_dir.mkdir(parents=True, exist_ok=True)
 
-    # sized for one column of a two-column paper (about 3.3 in wide), so text prints at ~7 pt
+    # size the figure for one report column
     plt.rcParams.update({"font.size": 7})
     figure, (score_axis, loss_axis) = plt.subplots(2, 1, figsize=(3.4, 4.4), sharex=True)
     summary_rows = []
